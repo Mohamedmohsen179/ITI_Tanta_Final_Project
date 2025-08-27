@@ -9,7 +9,7 @@
 @{
     ViewData["Title"] = "Users";
 }
-@if (TempData["DeleteError"] != null)
+@* @if (TempData["DeleteError"] != null)
 {
     <div id="deleteError" class="alert alert-danger">
         @TempData["DeleteError"]
@@ -34,8 +34,29 @@
             if (success) success.style.display = "none";
         }, 3000); 
     </script>
+} *@
+@if (TempData["DeleteError"] != null)
+{
+    <div class="alert alert-danger text-center" id="user-message">@TempData["DeleteError"]</div>
 }
-
+@if (TempData["EditError"] != null)
+{
+    <div class="alert alert-danger text-center" id="user-message">@TempData["EditError"]</div>
+}
+@if (TempData["DeleteSuccess"] != null)
+{
+    <div class="alert alert-success text-center" id="user-message">@TempData["DeleteSuccess"]</div>
+}
+@if (TempData["EditSuccess"] != null)
+{
+    <div class="alert alert-success text-center" id="user-message">@TempData["EditSuccess"]</div>
+}
+<script>
+    setTimeout(function() {
+        var msg = document.getElementById('user-message');
+        if (msg) msg.style.display = 'none';
+    }, 3000);
+</script>
 
 <form method="get" asp-action="Index">
     <select name="role" asp-items="Html.GetEnumSelectList<User.Role>()">

@@ -59,13 +59,28 @@ namespace ITI_Tanta_Final_Project.Controllers
         {
             if (id != model.Id) return BadRequest();
 
-            var existingUser = await _uow.Users.GetByIdAsync(id);
+            var existingUser = await _uow.Users.GetById_include_teachingcoursesAsync(id);
             if (existingUser == null) return NotFound();
-
 
             var emailUser = await _uow.Users.GetByEmailAsync(model.Email);
             if (emailUser != null && emailUser.Id != model.Id)
                 ModelState.AddModelError(nameof(model.Email), "Email already exists.");
+
+            bool isInstructor = existingUser.UserRole == ITI_Tanta_Final_Project.Models.User.Role.Instructor;
+            bool teachesCourses = existingUser.TeachingCourses != null && existingUser.TeachingCourses.Any();
+            if (isInstructor && teachesCourses)
+            {
+                TempData["EditError"] = "❌ Cannot edit instructor. They are assigned to one or more courses.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            bool isTrainee = existingUser.UserRole == ITI_Tanta_Final_Project.Models.User.Role.Trainee;
+            var traineeGrades = isTrainee ? await _uow.Grades.GetByTraineeAsync(existingUser.Id) : Enumerable.Empty<Grade>();
+            if (isTrainee && traineeGrades.Any())
+            {
+                TempData["EditError"] = "❌ Cannot edit trainee. They have assigned grades.";
+                return RedirectToAction(nameof(Index));
+            }
 
             if (!ModelState.IsValid)
             {
@@ -73,12 +88,12 @@ namespace ITI_Tanta_Final_Project.Controllers
                 return View(model);
             }
 
-
             existingUser.Name = model.Name;
             existingUser.Email = model.Email;
             existingUser.UserRole = model.UserRole;
 
             await _uow.CompleteAsync();
+            TempData["EditSuccess"] = "✅ User edited successfully.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -88,7 +103,7 @@ namespace ITI_Tanta_Final_Project.Controllers
             if (user == null) return NotFound();
             return View(user);
         }
-       
+
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(User user)
         {
@@ -106,15 +121,11 @@ namespace ITI_Tanta_Final_Project.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-
             await _uow.Users.DeleteAsync(dbUser);
             await _uow.CompleteAsync();
 
             TempData["DeleteSuccess"] = "✅ User deleted successfully.";
             return RedirectToAction(nameof(Index));
         }
-
-
-       
     }
 }
